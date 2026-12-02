@@ -232756,4 +232756,252 @@ g[data-mml-node="xypic"] path {
         <tag>其他</tag>
       </tags>
   </entry>
+  <entry>
+    <title>Pwntools 小总结</title>
+    <url>/my_blog/2026/12/01/Pwntools%E5%B0%8F%E6%80%BB%E7%BB%93/</url>
+    <content><![CDATA[<h2 id="什么是-pwntools？">什么是 pwntools？</h2>
+<p><code>pwntools</code> 是一个基于 Python 的 CTF 辅助开发框架，提供了丰富的网络通信、数据处理和程序交互接口，对于 Crypto 来说其最主要的用途是与远程服务器进行交互。</p>
+<p>安装：</p>
+<figure class="highlight cmd"><table><tr><td class="code"><pre><span class="line">pip install pwntools</span><br></pre></td></tr></table></figure>
+<p>导入：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">from</span> pwn <span class="keyword">import</span> *</span><br></pre></td></tr></table></figure>
+<p>如果使用 SageMath，也可以在 <code>.sage</code> 文件中直接使用 pwntools：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">from pwn import *</span><br></pre></td></tr></table></figure>
+<h2 id="建立远程连接">建立远程连接</h2>
+<h3 id="remote-远程连接">remote 远程连接</h3>
+<p><code>remote()</code> 用于建立与远程服务器的 TCP 连接。</p>
+<p>基本语法：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io = remote(host, port)</span><br></pre></td></tr></table></figure>
+<p>例如：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io = remote(<span class="string">&#x27;127.0.0.1&#x27;</span>, <span class="number">9999</span>)</span><br></pre></td></tr></table></figure>
+<p>参数：</p>
+<ul>
+<li><code>host</code>：服务器 IP 地址或域名。</li>
+<li><code>port</code>：服务器端口。</li>
+</ul>
+<p>连接建立后，返回一个 Tube 对象，后续可以通过这个对象进行数据发送和接收。</p>
+<p>例如：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io = remote(<span class="string">&#x27;challenge.example.com&#x27;</span>, <span class="number">12345</span>)</span><br><span class="line">io.sendline(<span class="string">b&#x27;hello&#x27;</span>)</span><br><span class="line">data = io.recvline()</span><br><span class="line"><span class="built_in">print</span>(data)</span><br></pre></td></tr></table></figure>
+<h3 id="设置超时时间">设置超时时间</h3>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io = remote(<span class="string">&#x27;127.0.0.1&#x27;</span>, <span class="number">9999</span>, timeout=<span class="number">5</span>)</span><br></pre></td></tr></table></figure>
+<p>表示连接对象的默认超时时间为 5 秒。</p>
+<p>也可以在连接建立后修改：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.settimeout(<span class="number">10</span>)</span><br></pre></td></tr></table></figure>
+<p>超时主要用于防止程序无限等待。</p>
+<p>超时不一定代表服务器断开连接，也可能只是服务器暂时没有发送数据。</p>
+<h3 id="关闭连接">关闭连接</h3>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.close()</span><br></pre></td></tr></table></figure>
+<p>关闭当前连接。</p>
+<h3 id="本地与远程切换">本地与远程切换</h3>
+<p>有时题目提供本地服务端程序，也提供远程服务器。</p>
+<p>可以使用：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">from</span> pwn <span class="keyword">import</span> *</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> args.REMOTE:</span><br><span class="line">    io = remote(<span class="string">&#x27;127.0.0.1&#x27;</span>, <span class="number">9999</span>)</span><br><span class="line"><span class="keyword">else</span>:</span><br><span class="line">    io = process([<span class="string">&#x27;python3&#x27;</span>, <span class="string">&#x27;server.py&#x27;</span>])</span><br></pre></td></tr></table></figure>
+<p>运行：</p>
+<figure class="highlight cmd"><table><tr><td class="code"><pre><span class="line">python exp.py</span><br></pre></td></tr></table></figure>
+<p>连接本地服务。</p>
+<figure class="highlight cmd"><table><tr><td class="code"><pre><span class="line">python exp.py REMOTE</span><br></pre></td></tr></table></figure>
+<p>连接远程服务。</p>
+<h2 id="发送数据与接受数据">发送数据与接受数据</h2>
+<h3 id="send">send</h3>
+<p>发送指定的字节序列。</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.send(<span class="string">b&#x27;hello&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>实际发送 <code>hello</code> ，不会自动添加换行符。</p>
+<p>例如：<code>io.send(b'123')</code> 发送的是三个字节 <code>b'\x31\x32\x33'</code> 。</p>
+<h3 id="sendline">sendline</h3>
+<p>发送数据，并在末尾自动添加换行符 <code>\n</code>。</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.sendline(<span class="string">b&#x27;hello&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>相当于：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.send(<span class="string">b&#x27;hello\n&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>如果服务器使用 Python 的 <code>input()</code> 接收数据，通常需要发送换行符，因此经常使用 <code>sendline()</code>。</p>
+<h3 id="sendafter">sendafter</h3>
+<p>先接收数据，直到出现指定内容，再发送数据。</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.sendafter(<span class="string">b&#x27;Input:&#x27;</span>, <span class="string">b&#x27;123&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>等价于：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.recvuntil(<span class="string">b&#x27;Input:&#x27;</span>)</span><br><span class="line">io.send(<span class="string">b&#x27;123&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>不会自动添加换行符。</p>
+<h3 id="sendlineafter">sendlineafter</h3>
+<p>先接收数据，直到出现指定内容，再发送一行数据。</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.sendlineafter(<span class="string">b&#x27;Input:&#x27;</span>, <span class="string">b&#x27;123&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>等价于：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.recvuntil(<span class="string">b&#x27;Input:&#x27;</span>)</span><br><span class="line">io.sendline(<span class="string">b&#x27;123&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<h3 id="sendlines">sendlines</h3>
+<p>依次发送多行数据。</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.sendlines([</span><br><span class="line">    <span class="string">b&#x27;123&#x27;</span>,</span><br><span class="line">    <span class="string">b&#x27;456&#x27;</span>,</span><br><span class="line">    <span class="string">b&#x27;789&#x27;</span></span><br><span class="line">])</span><br></pre></td></tr></table></figure>
+<p>相当于：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.sendline(<span class="string">b&#x27;123&#x27;</span>)</span><br><span class="line">io.sendline(<span class="string">b&#x27;456&#x27;</span>)</span><br><span class="line">io.sendline(<span class="string">b&#x27;789&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<h3 id="发送整数">发送整数</h3>
+<p>错误写法：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.sendline(<span class="number">123456</span>)</span><br></pre></td></tr></table></figure>
+<p>因为 <code>sendline()</code> 需要接收字节序列。</p>
+<p>正确写法：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.sendline(<span class="built_in">str</span>(<span class="number">123456</span>).encode())</span><br></pre></td></tr></table></figure>
+<p>如果服务器要求十六进制字符串：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">num = <span class="number">255</span></span><br><span class="line"></span><br><span class="line">io.sendline(<span class="built_in">hex</span>(num)[<span class="number">2</span>:].encode())</span><br></pre></td></tr></table></figure>
+<p>发送内容为 <code>ff</code> 。</p>
+<p><code>hex(num)</code> 会产生 <code>0x</code> 前缀，<code>[2:]</code> 用于去掉此前缀。</p>
+<h3 id="发送原始字节">发送原始字节</h3>
+<p>如果服务器要求发送二进制数据，而不是数字的文本表示：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = <span class="string">b&#x27;\x01\x02\x03\x04&#x27;</span></span><br><span class="line"></span><br><span class="line">io.send(data)</span><br></pre></td></tr></table></figure>
+<p>这与发送：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.sendline(data.<span class="built_in">hex</span>().encode())</span><br></pre></td></tr></table></figure>
+<p>完全不同。</p>
+<p>前者发送 4 个原始字节，后者发送 8 个 ASCII 字符 <code>01020304</code>，并附加换行符。</p>
+<hr>
+<h3 id="recv">recv</h3>
+<p>基本语法：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recv(n)</span><br></pre></td></tr></table></figure>
+<p>接收最多 n 个字节。</p>
+<p>例如：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recv(<span class="number">1024</span>)</span><br><span class="line"><span class="built_in">print</span>(data)</span><br></pre></td></tr></table></figure>
+<p>可能得到：<code>b'n = 123456789\n'</code></p>
+<p><code>recv(1024)</code> 不保证返回 1024 个字节。</p>
+<p>TCP 是字节流协议，不保证一次发送对应一次接收。</p>
+<p>例如服务器：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">conn.send(<span class="string">b&#x27;hello&#x27;</span>)</span><br><span class="line">conn.send(<span class="string">b&#x27;world&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>客户端可能一次接收到：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="string">b&#x27;helloworld&#x27;</span></span><br></pre></td></tr></table></figure>
+<p>也可能分多次接收到：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="string">b&#x27;hello&#x27;</span></span><br><span class="line"><span class="string">b&#x27;world&#x27;</span></span><br></pre></td></tr></table></figure>
+<p>因此，不能将 <code>recv()</code> 的一次返回理解为服务器的一次发送。</p>
+<h3 id="recvn">recvn</h3>
+<p>基本语法：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recvn(n)</span><br></pre></td></tr></table></figure>
+<p>作用：接收指定数量的字节。</p>
+<p>例如：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recvn(<span class="number">16</span>)</span><br></pre></td></tr></table></figure>
+<p>会等待累计接收到 16 字节后再返回。</p>
+<p>适用场景：服务器明确规定发送固定长度的数据。</p>
+<p>如果超时或连接关闭导致数据不足，可能返回未完成结果或抛出异常，应根据实际情况检查。</p>
+<h3 id="recvline">recvline</h3>
+<p>接收一行数据，默认以 <code>\n</code> 作为结束标志。</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recvline()</span><br></pre></td></tr></table></figure>
+<p>例如服务器发送：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">n = <span class="number">123456789</span></span><br><span class="line">e = <span class="number">65537</span></span><br><span class="line">c = <span class="number">987654321</span></span><br></pre></td></tr></table></figure>
+<p>可以写成：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">n_line = io.recvline()</span><br><span class="line">e_line = io.recvline()</span><br><span class="line">c_line = io.recvline()</span><br></pre></td></tr></table></figure>
+<p>接收到的内容通常是：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="string">b&#x27;n = 123456789\n&#x27;</span></span><br><span class="line"><span class="string">b&#x27;e = 65537\n&#x27;</span></span><br><span class="line"><span class="string">b&#x27;c = 987654321\n&#x27;</span></span><br></pre></td></tr></table></figure>
+<p>默认会保留换行符。</p>
+<p>可以使用：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recvline().strip()</span><br></pre></td></tr></table></figure>
+<p>去除两端空白字符。</p>
+<p>也可以：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recvline(keepends=<span class="literal">False</span>)</span><br></pre></td></tr></table></figure>
+<p>不保留行结束符。</p>
+<h3 id="recvuntil">recvuntil</h3>
+<p>基本语法：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recvuntil(delim)</span><br></pre></td></tr></table></figure>
+<p>接收数据，直到出现指定内容。</p>
+<p>例如服务器：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">Welcome!</span><br><span class="line"></span><br><span class="line">n = <span class="number">123456789</span></span><br><span class="line">e = <span class="number">65537</span></span><br><span class="line">c = <span class="number">987654321</span></span><br><span class="line"></span><br><span class="line">Please <span class="built_in">input</span> your answer:</span><br></pre></td></tr></table></figure>
+<p>可以使用：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recvuntil(<span class="string">b&#x27;Please input your answer:&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>接收到的数据包含结束标志。</p>
+<p>如果不需要结束标志：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recvuntil(</span><br><span class="line">    <span class="string">b&#x27;Please input your answer:&#x27;</span>,</span><br><span class="line">    drop=<span class="literal">True</span></span><br><span class="line">)</span><br></pre></td></tr></table></figure>
+<p><code>drop=True</code> 表示丢弃结束标志。</p>
+<p>常用参数：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io.recvuntil(<span class="string">b&#x27;Input:&#x27;</span>, timeout=<span class="number">5</span>, drop=<span class="literal">True</span>)</span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>delim</code>：指定结束标志。</li>
+<li><code>timeout</code>：等待超时时间。</li>
+<li><code>drop</code>：是否丢弃结束标志。</li>
+</ul>
+<p>如果没有接收到结束标志，函数可能等待到超时。</p>
+<h3 id="recvregex">recvregex</h3>
+<p>根据正则表达式接收数据，直到匹配成功。</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recvregex(<span class="string">rb&#x27;n = \d+&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>例如：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recvregex(<span class="string">rb&#x27;flag\&#123;.*?\&#125;&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>适合根据特定格式获取数据。</p>
+<h3 id="recvrepeat">recvrepeat</h3>
+<p>持续接收数据，直到指定时间内没有新数据到达，或者连接结束。</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recvrepeat(<span class="number">2</span>)</span><br></pre></td></tr></table></figure>
+<p>表示持续接收，直到连续等待 2 秒没有新数据到达。</p>
+<p>它不代表一定能接收到服务器未来所有数据。</p>
+<h3 id="clean">clean</h3>
+<p>清理当前已经到达的接收缓冲区数据。</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.clean()</span><br></pre></td></tr></table></figure>
+<p>也可以指定超时时间：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.clean(<span class="number">0.5</span>)</span><br></pre></td></tr></table></figure>
+<p>适用于清理已经到达但不需要的数据。</p>
+<h3 id="unrecv">unrecv</h3>
+<p>将数据重新放回接收缓冲区。</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">data = io.recv(<span class="number">5</span>)</span><br><span class="line"></span><br><span class="line">io.unrecv(data)</span><br></pre></td></tr></table></figure>
+<p>之后再次接收时，可以重新读取这部分数据。</p>
+<h2 id="常见调试与异常处理">常见调试与异常处理</h2>
+<h3 id="debug-日志">debug 日志</h3>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">context.log_level = <span class="string">&#x27;debug&#x27;</span></span><br></pre></td></tr></table></figure>
+<p>可以查看发送的数据，接收的数据，网络交互过程。</p>
+<p>其他级别：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">context.log_level = <span class="string">&#x27;info&#x27;</span></span><br><span class="line">context.log_level = <span class="string">&#x27;warning&#x27;</span></span><br><span class="line">context.log_level = <span class="string">&#x27;error&#x27;</span></span><br></pre></td></tr></table></figure>
+<h3 id="log-日志函数">log 日志函数</h3>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">log.info(<span class="string">&#x27;正在连接服务器&#x27;</span>)</span><br><span class="line">log.success(<span class="string">&#x27;计算成功&#x27;</span>)</span><br><span class="line">log.warning(<span class="string">&#x27;出现警告&#x27;</span>)</span><br><span class="line">log.error(<span class="string">&#x27;发生错误&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>例如：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">log.info(<span class="string">f&#x27;n = <span class="subst">&#123;n&#125;</span>&#x27;</span>)</span><br><span class="line">log.info(<span class="string">f&#x27;e = <span class="subst">&#123;e&#125;</span>&#x27;</span>)</span><br><span class="line">log.info(<span class="string">f&#x27;c = <span class="subst">&#123;c&#125;</span>&#x27;</span>)</span><br><span class="line"></span><br><span class="line">log.success(<span class="string">f&#x27;answer = <span class="subst">&#123;answer&#125;</span>&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<h3 id="try-except">try-except</h3>
+<p>网络连接和数据接收可能出现异常。</p>
+<p>可以使用：</p>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line"><span class="keyword">try</span>:</span><br><span class="line">    io = remote(<span class="string">&#x27;127.0.0.1&#x27;</span>, <span class="number">9999</span>)</span><br><span class="line"></span><br><span class="line">    data = io.recvline()</span><br><span class="line"></span><br><span class="line">    <span class="built_in">print</span>(data)</span><br><span class="line"></span><br><span class="line"><span class="keyword">except</span> EOFError:</span><br><span class="line">    log.warning(<span class="string">&#x27;服务器关闭了连接&#x27;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">except</span> Exception <span class="keyword">as</span> e:</span><br><span class="line">    log.error(<span class="built_in">str</span>(e))</span><br><span class="line"></span><br><span class="line"><span class="keyword">finally</span>:</span><br><span class="line">    <span class="keyword">if</span> <span class="string">&#x27;io&#x27;</span> <span class="keyword">in</span> <span class="built_in">locals</span>():</span><br><span class="line">        io.close()</span><br></pre></td></tr></table></figure>
+<h3 id="连接超时">连接超时</h3>
+<figure class="highlight python"><table><tr><td class="code"><pre><span class="line">io = remote(<span class="string">&#x27;127.0.0.1&#x27;</span>, <span class="number">9999</span>, timeout=<span class="number">10</span>)</span><br></pre></td></tr></table></figure>
+<p>如果接收操作超时，需要检查：</p>
+<ul>
+<li>是否等待了错误的结束标志。</li>
+<li>服务器是否还没有发送数据。</li>
+<li>是否需要先发送某个参数。</li>
+<li>是否网络连接不稳定。</li>
+</ul>
+<h2 id="常见错误">常见错误</h2>
+<table>
+<thead>
+<tr>
+<th>错误</th>
+<th>常见原因</th>
+<th>解决方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TypeError</code></td>
+<td>发送了 str 或 int</td>
+<td>转换成 bytes</td>
+</tr>
+<tr>
+<td><code>EOFError</code></td>
+<td>服务器关闭连接</td>
+<td>检查交互流程</td>
+</tr>
+<tr>
+<td><code>TimeoutError</code></td>
+<td>等待数据超时</td>
+<td>检查结束标志</td>
+</tr>
+<tr>
+<td><code>ConnectionRefusedError</code></td>
+<td>目标端口没有服务</td>
+<td>检查 IP 和端口</td>
+</tr>
+<tr>
+<td><code>AttributeError</code></td>
+<td>正则匹配失败后调用 group</td>
+<td>检查数据格式</td>
+</tr>
+<tr>
+<td><code>UnicodeDecodeError</code></td>
+<td>字节序列无法按指定编码解码</td>
+<td>使用正确编码或错误处理</td>
+</tr>
+</tbody>
+</table>
+]]></content>
+      <categories>
+        <category>学习笔记</category>
+      </categories>
+      <tags>
+        <tag>crypto</tag>
+        <tag>学习笔记</tag>
+        <tag>其他</tag>
+      </tags>
+  </entry>
 </search>
